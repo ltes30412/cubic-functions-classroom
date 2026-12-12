@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>三次函數的圖形</title>
+  <style>
+    :root {
+      color-scheme: light;
+      color: #1c2545;
+      background: #f7f5ef;
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; }
+
+    header {
+      color: #fff;
+      background: #202b58;
+    }
+
+    .container {
+      width: min(66rem, 100% - 2.5rem);
+      margin-inline: auto;
+    }
+
+    .intro {
+      padding-block: clamp(2.5rem, 7vw, 5rem);
+    }
+
+    .intro p { margin-block: 0 0.55rem; }
+
+    h1, h2 { line-height: 1.25; }
+
+    h1 {
+      margin-block: 0 1.1rem;
+      font-size: clamp(2.1rem, 6vw, 4rem);
+      letter-spacing: 0.04em;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin-top: 1.5rem;
+    }
+
+    .tabs a {
+      display: inline-block;
+      padding: 0.55rem 0.9rem;
+      color: #fff;
+      border: 1px solid #b6c3f8;
+      border-radius: 0.35rem;
+      text-underline-offset: 0.2em;
+    }
+
+    .tabs a:hover { background: #35447f; }
+    .tabs a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+    main.container {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      padding-block: 2rem 3rem;
+    }
+
+    article {
+      scroll-margin-top: 1rem;
+      padding: clamp(1.3rem, 4vw, 2rem);
+      background: #fff;
+      border: 1px solid #cfd5e3;
+      border-top: 4px solid #1851b4;
+      border-radius: 0.45rem;
+    }
+
+    article:target { outline: 2px solid #1851b4; outline-offset: 4px; }
+
+    .duration { margin: 0; color: #435378; font-size: 0.9rem; }
+    h2 { margin-block: 0.45rem 1rem; font-size: clamp(1.3rem, 4vw, 1.8rem); }
+    article > p:last-child { margin-bottom: 0; }
+    .discussion-link { color: #174aaf; text-underline-offset: 0.2em; }
+    .discussion-link:focus-visible { outline: 2px solid #1851b4; outline-offset: 4px; }
+
+    @media (max-width: 42rem) {
+      main.container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container intro">
+      <p>高一數學</p>
+      <h1>三次函數的圖形</h1>
+      <p>從中心對稱出發，看同一條曲線的兩端與中心附近。</p>
+      <nav class="tabs" aria-label="課程導覽">
+        <a href="#standard-form">第一堂課</a>
+        <a href="#end-behavior">第二堂課</a>
+        <a href="./discussion.html">課堂討論板</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <article id="standard-form" data-discussion-category="標準式與對稱">
+      <p class="duration">第一堂　50 分鐘</p>
+      <h2>標準式與中心對稱</h2>
+      <p>從以原點為中心對稱的圖形出發，看三次函數平移後如何寫成標準式 <span>f(x)=a(x−h)³+p(x−h)+k</span>。跟著一個例題把一般式改寫成標準式，再用座標或數值驗證兩個對稱點的中點是 <span>(h,k)</span>。</p>
+      <p><a class="discussion-link" href="./discussion.html?category=standard-form">討論標準式與對稱</a></p>
+    </article>
+    <article id="end-behavior" data-discussion-category="大域走向與局部近似">
+      <p class="duration">第二堂　50 分鐘</p>
+      <h2>大域走向與局部近似</h2>
+      <p>沿用第一堂的函數，先從正負大數的數值比較找出主導兩端走向的首項，再放大對稱中心附近，比較曲線和近似直線的差距。最後在同一張草圖標出兩端箭頭、對稱中心與局部近似線。</p>
+      <p><a class="discussion-link" href="./discussion.html?category=end-behavior">討論大域走向與局部近似</a></p>
+    </article>
+  </main>
+</body>
+</html>

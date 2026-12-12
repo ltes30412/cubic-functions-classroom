@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>課堂討論板｜三次函數的圖形</title>
+  <link rel="stylesheet" href="./discussion.css">
+  <script type="module" src="./discussion.js"></script>
+</head>
+<body>
+  <a class="skip" href="#board">跳到討論區</a>
+  <header class="topbar">
+    <div>
+      <a class="home" href="./index.html">三次函數的圖形</a>
+      <h1>課堂討論板</h1>
+    </div>
+    <div class="actions">
+      <button id="share" type="button">分享討論板</button>
+      <button class="primary" id="auth" type="button" hidden>Google 登入</button>
+    </div>
+  </header>
+  <p id="demo-note" class="demo-note" hidden>這裡顯示示範討論。連線設定完成後即可登入與交流。</p>
+  <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+  <main id="board" class="board" data-view="list">
+    <nav class="categories" aria-label="討論分類">
+      <a href="./discussion.html" data-category="">全部討論</a>
+      <a href="?category=standard-form" data-category="standard-form">標準式與對稱</a>
+      <a href="?category=end-behavior" data-category="end-behavior">大域走向與局部近似</a>
+    </nav>
+    <section class="topics" aria-labelledby="topics-title">
+      <div class="section-header">
+        <h2 id="topics-title" tabindex="-1">討論串</h2>
+        <button id="create" class="primary" type="button">新增討論</button>
+      </div>
+      <p id="list-status" aria-live="polite">載入討論中…</p>
+      <ul id="topics" class="topic-list"></ul>
+      <button id="more-topics" type="button" hidden>載入更多討論</button>
+    </section>
+    <section class="detail" aria-labelledby="thread-title">
+      <a id="back" class="back" href="./discussion.html">← 返回討論</a>
+      <h2 id="thread-title" tabindex="-1">選擇討論串</h2>
+      <p id="thread-status" aria-live="polite">從清單選一個主題，查看內容與回覆。</p>
+      <div id="thread-content" hidden>
+        <p id="thread-meta" class="meta"></p>
+        <p id="thread-body" class="message"></p>
+        <h3>回覆</h3>
+        <p id="reply-status" aria-live="polite"></p>
+        <ul id="replies" class="replies"></ul>
+        <button id="more-replies" type="button" hidden>載入更多回覆</button>
+        <button id="reply-login" type="button" hidden>登入後回覆</button>
+        <form id="reply-form" hidden>
+          <label for="reply-name">公開暱稱</label>
+          <input id="reply-name" name="nickname" maxlength="24" autocomplete="off" required>
+          <label for="reply-body">寫下回覆</label>
+          <textarea id="reply-body" name="body" rows="4" maxlength="2000" required></textarea>
+          <button class="primary" type="submit">送出回覆</button>
+          <p class="feedback" role="status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="section-header">
+      <h2 id="share-title">分享討論板</h2>
+      <button type="button" data-close>關閉</button>
+    </div>
+    <p>用手機相機掃描 QR Code，即可開啟討論板。</p>
+    <canvas id="qr" role="img" aria-label="課堂討論板的 QR Code"></canvas>
+    <label for="share-url">討論板連結</label>
+    <div class="share-actions">
+      <input id="share-url" type="url" readonly>
+      <button type="button" id="copy">複製連結</button>
+    </div>
+    <p class="feedback" role="status"></p>
+  </dialog>
+  <dialog id="post-dialog" aria-labelledby="post-title">
+    <div class="section-header">
+      <h2 id="post-title">新增討論</h2>
+      <button type="button" data-close>取消</button>
+    </div>
+    <p>暱稱與發文內容將公開顯示。請避免使用真實姓名或聯絡資料。</p>
+    <form id="post-form">
+      <label for="post-category">討論分類</label>
+      <select name="category" id="post-category" required>
+        <option value="standard-form">標準式與對稱</option>
+        <option value="end-behavior">大域走向與局部近似</option>
+      </select>
+      <label for="post-name">公開暱稱</label>
+      <input id="post-name" name="nickname" maxlength="24" autocomplete="off" required>
+      <label for="post-subject">主題</label>
+      <input id="post-subject" name="title" maxlength="100" required>
+      <label for="post-body">內容</label>
+      <textarea id="post-body" name="body" rows="5" maxlength="4000" required></textarea>
+      <button class="primary" type="submit">發表討論</button>
+      <p class="feedback" role="status"></p>
+    </form>
+  </dialog>
+</body>
+</html>
