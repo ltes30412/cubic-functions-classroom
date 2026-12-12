@@ -5,3 +5,4 @@ dist/
 *.docx
 rendered/
 __pycache__/
+classroom-code.txt

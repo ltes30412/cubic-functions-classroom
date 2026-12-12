@@ -16,7 +16,7 @@
     </div>
     <div class="actions">
       <button id="share" type="button">分享討論板</button>
-      <button class="primary" id="auth" type="button" hidden>Google 登入</button>
+      <button class="primary" id="auth" type="button" hidden>加入課堂</button>
     </div>
   </header>
   <p id="demo-note" class="demo-note" hidden>這裡顯示示範討論。連線設定完成後即可登入與交流。</p>
@@ -47,10 +47,9 @@
         <p id="reply-status" aria-live="polite"></p>
         <ul id="replies" class="replies"></ul>
         <button id="more-replies" type="button" hidden>載入更多回覆</button>
-        <button id="reply-login" type="button" hidden>登入後回覆</button>
+        <button id="reply-login" type="button" hidden>加入課堂後回覆</button>
         <form id="reply-form" hidden>
-          <label for="reply-name">公開暱稱</label>
-          <input id="reply-name" name="nickname" maxlength="24" autocomplete="off" required>
+          <p class="meta" data-nickname></p>
           <label for="reply-body">寫下回覆</label>
           <textarea id="reply-body" name="body" rows="4" maxlength="2000" required></textarea>
           <button class="primary" type="submit">送出回覆</button>
@@ -73,20 +72,33 @@
     </div>
     <p class="feedback" role="status"></p>
   </dialog>
+  <dialog id="join-dialog" aria-labelledby="join-title">
+    <div class="section-header">
+      <h2 id="join-title">加入課堂</h2>
+      <button type="button" data-close>取消</button>
+    </div>
+    <p>輸入老師提供的班級碼。暱稱會隨發文公開顯示，請使用自選暱稱。</p>
+    <form id="join-form">
+      <label for="class-code">班級碼</label>
+      <input id="class-code" name="code" type="password" maxlength="32" autocomplete="off" spellcheck="false" required autofocus>
+      <label for="class-nickname">公開暱稱</label>
+      <input id="class-nickname" name="nickname" maxlength="24" autocomplete="off" required>
+      <button class="primary" type="submit">加入</button>
+      <p class="feedback" role="status"></p>
+    </form>
+  </dialog>
   <dialog id="post-dialog" aria-labelledby="post-title">
     <div class="section-header">
       <h2 id="post-title">新增討論</h2>
       <button type="button" data-close>取消</button>
     </div>
-    <p>暱稱與發文內容將公開顯示。請避免使用真實姓名或聯絡資料。</p>
+    <p class="meta" data-nickname></p>
     <form id="post-form">
       <label for="post-category">討論分類</label>
       <select name="category" id="post-category" required>
         <option value="standard-form">標準式與對稱</option>
         <option value="end-behavior">大域走向與局部近似</option>
       </select>
-      <label for="post-name">公開暱稱</label>
-      <input id="post-name" name="nickname" maxlength="24" autocomplete="off" required>
       <label for="post-subject">主題</label>
       <input id="post-subject" name="title" maxlength="100" required>
       <label for="post-body">內容</label>

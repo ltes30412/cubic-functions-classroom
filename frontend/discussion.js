@@ -7,21 +7,20 @@ const home = new URL('./discussion.html', location.href);
 const publicHome = import.meta.env.VITE_SITE_URL
   ? new URL('discussion.html', import.meta.env.VITE_SITE_URL.replace(/\/?$/, '/'))
   : home;
-const callback = new URL(location.href);
-const callbackPresent = callback.searchParams.has('code') || callback.searchParams.has('error');
 const projectUrl = import.meta.env.VITE_SUPABASE_URL;
 const projectKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const client = projectUrl && projectKey?.startsWith('sb_publishable_')
-  ? createClient(projectUrl, projectKey, { auth: { flowType: 'pkce' } })
+  ? createClient(projectUrl, projectKey)
   : null;
 const data = boardData(client);
 const dateFormatter = new Intl.DateTimeFormat('zh-TW', {
   timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
 });
 const validId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const loginReturn = 'cubic-discussion-return';
 let session = null;
-let googleAvailable = false;
+let member = null;
+let authReady = false;
+let joinAction = null;
 let route = currentRoute();
 let generation = 0;
 let topics = [];
@@ -88,16 +87,13 @@ function drawReplies() {
 }
 
 function updateAuth() {
-  const canUseAuth = googleAvailable || Boolean(session);
-  get('auth').hidden = !canUseAuth;
-  get('auth').textContent = session ? '登出' : 'Google 登入';
-  get('create').hidden = !canUseAuth;
-  get('reply-login').hidden = !googleAvailable || !activeThread || Boolean(session);
-  get('reply-form').hidden = !activeThread || !session;
-  if (session) {
-    for (const id of ['post-name', 'reply-name']) {
-      get(id).value ||= localStorage.getItem('cubic-discussion-nickname') ?? '';
-    }
+  get('auth').hidden = !authReady;
+  get('auth').textContent = member ? '離開課堂' : '加入課堂';
+  get('create').hidden = !authReady;
+  get('reply-login').hidden = !authReady || !activeThread || Boolean(member);
+  get('reply-form').hidden = !activeThread || !member;
+  for (const name of document.querySelectorAll('[data-nickname]')) {
+    name.textContent = member ? `發文身分：${member.nickname}` : '';
   }
 }
 
@@ -187,68 +183,114 @@ function go(url) {
   renderRoute(true);
 }
 
-async function login() {
-  if (!client) return;
-  notice();
-  sessionStorage.setItem(loginReturn, JSON.stringify(route));
-  try {
-    const { error } = await client.auth.signInWithOAuth({
-      provider: 'google', options: { redirectTo: home.href },
-    });
-    if (error) throw error;
-  } catch {
-    sessionStorage.removeItem(loginReturn);
-    notice('無法開啟 Google 登入，請稍後重試。');
-  }
+async function refreshMembership() {
+  if (!session?.user.is_anonymous) return null;
+  const { data: membership, error } = await client.rpc('classroom_membership');
+  if (error) throw error;
+  return membership;
 }
 
 async function initializeAuth() {
-  const { data: result, error } = await client.auth.getSession();
-  session = result?.session ?? null;
-  if (callbackPresent) {
-    const saved = JSON.parse(sessionStorage.getItem(loginReturn) ?? 'null');
-    sessionStorage.removeItem(loginReturn);
-    history.replaceState(null, '', href(saved?.category, saved?.id));
-    renderRoute();
-    if (error || !session) notice('Google 登入未完成，你仍可閱讀討論。');
-  }
-  updateAuth();
-  client.auth.onAuthStateChange((_event, nextSession) => {
-    session = nextSession;
+  try {
+    const { data: result, error } = await client.auth.getSession();
+    if (error) throw error;
+    session = result.session;
+    member = await refreshMembership();
+  } catch {
+    notice('目前無法確認加入狀態，仍可閱讀討論。');
+  } finally {
+    authReady = true;
     updateAuth();
+  }
+  client.auth.onAuthStateChange((event, nextSession) => {
+    session = nextSession;
+    if (event === 'SIGNED_OUT') {
+      member = null;
+      updateAuth();
+    }
   });
 }
 
-async function checkGoogleProvider() {
-  const status = get('demo-note');
-  try {
-    const response = await fetch(new URL('/auth/v1/settings', projectUrl), {
-      headers: { apikey: projectKey },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!response.ok) throw new Error('Unable to load sign-in settings');
-    const settings = await response.json();
-    googleAvailable = settings.external?.google === true;
-    status.textContent = '討論板已連線。目前可閱讀，等 Google 登入啟用後即可發文或回覆。';
-    status.hidden = googleAvailable;
-  } catch {
-    status.textContent = '目前無法確認 Google 登入狀態，請稍後重新整理。';
-    status.hidden = false;
-  }
-  updateAuth();
+const joinDialog = get('join-dialog');
+const joinForm = get('join-form');
+
+function openJoin(action = null) {
+  joinAction = action;
+  joinForm.querySelector('.feedback').textContent = '';
+  joinDialog.showModal();
 }
 
-get('auth').addEventListener('click', async () => {
-  if (!session) return login();
-  const { error } = await client.auth.signOut({ scope: 'local' });
-  if (error) notice('登出未完成，請重試。');
-  else notice('已登出。');
-});
-get('reply-login').addEventListener('click', login);
-get('create').addEventListener('click', () => {
-  if (!session) return login();
+function openPost() {
   get('post-category').value = route.category || 'standard-form';
   get('post-dialog').showModal();
+}
+
+async function joinClass(event) {
+  event.preventDefault();
+  const button = joinForm.querySelector('button[type=submit]');
+  if (button.disabled) return;
+  const feedback = joinForm.querySelector('.feedback');
+  const { code, nickname } = Object.fromEntries(new FormData(joinForm));
+  if (!/^[0-9a-f]{12}$/i.test(code.replace(/[\s-]+/g, '')) || !nickname.trim()) {
+    feedback.textContent = '請確認班級碼是 12 位英數字元，並填寫暱稱。';
+    return;
+  }
+  const action = joinAction;
+  button.disabled = true;
+  feedback.textContent = '正在驗證班級碼…';
+  try {
+    if (!session?.user.is_anonymous) {
+      const { data: result, error } = await client.auth.signInAnonymously();
+      if (error) throw error;
+      session = result.session;
+    }
+    const { data: result, error } = await client.rpc('join_classroom', {
+      input_code: code.trim(), input_nickname: nickname.trim(),
+    });
+    if (error) throw error;
+    if (result?.status !== 'joined') {
+      feedback.textContent = result?.status === 'rate_limited'
+        ? '嘗試次數過多，請等 10 分鐘後再試。'
+        : '班級碼無效或已過期，請向老師確認。';
+      return;
+    }
+    member = result;
+    const stillOpen = joinDialog.open;
+    if (stillOpen) joinDialog.close();
+    updateAuth();
+    notice('已加入課堂。');
+    if (stillOpen && action === 'post') openPost();
+    if (stillOpen && action === 'reply' && activeThread) get('reply-body').focus();
+  } catch (error) {
+    const messages = {
+      anonymous_provider_disabled: '課堂加入功能尚未啟用，目前可閱讀討論。',
+      over_request_rate_limit: '目前有太多人加入，請稍後再試。',
+    };
+    feedback.textContent = messages[error.code] ?? '暫時無法加入課堂，請稍後再試。';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+joinForm.addEventListener('submit', joinClass);
+joinDialog.addEventListener('close', () => {
+  get('class-code').value = '';
+  joinAction = null;
+});
+get('auth').addEventListener('click', async () => {
+  if (!member) return openJoin();
+  const { error } = await client.auth.signOut({ scope: 'local' });
+  if (error) notice('暫時無法離開課堂，請重試。');
+  else {
+    member = null;
+    updateAuth();
+    notice('已離開課堂。');
+  }
+});
+get('reply-login').addEventListener('click', () => openJoin('reply'));
+get('create').addEventListener('click', () => {
+  if (!member) return openJoin('post');
+  openPost();
 });
 
 document.addEventListener('click', event => {
@@ -262,7 +304,7 @@ get('more-topics').addEventListener('click', () => loadTopics(generation, topics
 get('more-replies').addEventListener('click', () => loadReplies(generation, replies.length));
 
 async function submit(form, send, onSuccess) {
-  if (!session) return;
+  if (!member) return;
   const button = form.querySelector('button[type=submit]');
   if (button.disabled) return;
   const feedback = form.querySelector('.feedback');
@@ -274,13 +316,28 @@ async function submit(form, send, onSuccess) {
   button.disabled = true;
   feedback.textContent = '送出中…';
   try {
-    const result = await send(payload);
-    localStorage.setItem('cubic-discussion-nickname', payload.nickname);
+    const result = await send({ ...payload, nickname: member.nickname });
     form.reset();
     feedback.textContent = '';
     onSuccess(result);
-  } catch {
-    feedback.textContent = '送出失敗，請確認登入狀態與網路後再試。';
+  } catch (error) {
+    if (error.code === '42501') {
+      let expired = false;
+      try {
+        member = await refreshMembership();
+        expired = !member;
+      } catch {
+        // Retain the draft while the membership status cannot be verified.
+      }
+      if (expired) {
+        if (get('post-dialog').open) get('post-dialog').close();
+        notice('班級碼已失效或發文已關閉。請向老師確認。');
+      } else {
+        feedback.textContent = '目前無法在這裡發文或回覆。';
+      }
+    } else {
+      feedback.textContent = '送出失敗，請確認網路後再試。';
+    }
   } finally {
     button.disabled = false;
     updateAuth();
@@ -334,7 +391,4 @@ get('copy').addEventListener('click', async () => {
 
 get('demo-note').hidden = Boolean(client);
 renderRoute();
-if (client) {
-  void initializeAuth();
-  void checkGoogleProvider();
-}
+if (client) void initializeAuth();
