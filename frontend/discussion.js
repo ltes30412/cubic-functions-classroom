@@ -21,6 +21,7 @@ const dateFormatter = new Intl.DateTimeFormat('zh-TW', {
 const validId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const loginReturn = 'cubic-discussion-return';
 let session = null;
+let googleAvailable = false;
 let route = currentRoute();
 let generation = 0;
 let topics = [];
@@ -87,10 +88,11 @@ function drawReplies() {
 }
 
 function updateAuth() {
-  get('auth').hidden = !client;
+  const canUseAuth = googleAvailable || Boolean(session);
+  get('auth').hidden = !canUseAuth;
   get('auth').textContent = session ? '登出' : 'Google 登入';
-  get('create').hidden = !client;
-  get('reply-login').hidden = !client || !activeThread || Boolean(session);
+  get('create').hidden = !canUseAuth;
+  get('reply-login').hidden = !googleAvailable || !activeThread || Boolean(session);
   get('reply-form').hidden = !activeThread || !session;
   if (session) {
     for (const id of ['post-name', 'reply-name']) {
@@ -217,6 +219,25 @@ async function initializeAuth() {
   });
 }
 
+async function checkGoogleProvider() {
+  const status = get('demo-note');
+  try {
+    const response = await fetch(new URL('/auth/v1/settings', projectUrl), {
+      headers: { apikey: projectKey },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) throw new Error('Unable to load sign-in settings');
+    const settings = await response.json();
+    googleAvailable = settings.external?.google === true;
+    status.textContent = '討論板已連線。目前可閱讀，等 Google 登入啟用後即可發文或回覆。';
+    status.hidden = googleAvailable;
+  } catch {
+    status.textContent = '目前無法確認 Google 登入狀態，請稍後重新整理。';
+    status.hidden = false;
+  }
+  updateAuth();
+}
+
 get('auth').addEventListener('click', async () => {
   if (!session) return login();
   const { error } = await client.auth.signOut({ scope: 'local' });
@@ -313,4 +334,7 @@ get('copy').addEventListener('click', async () => {
 
 get('demo-note').hidden = Boolean(client);
 renderRoute();
-if (client) void initializeAuth();
+if (client) {
+  void initializeAuth();
+  void checkGoogleProvider();
+}
